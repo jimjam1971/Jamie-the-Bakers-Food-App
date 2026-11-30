@@ -1,319 +1,824 @@
-nd(fiber * 10) / 10}g per 100g).`);
-  else if (fiber !== null && fiber >= 3) positives.push(`Good source of fibre (${Math.round(fiber * 10) / 10}g per 100g).`);
-
-  if (protein !== null && protein >= 10) positives.push(`High in protein (${Math.round(protein * 10) / 10}g per 100g).`);
-
-  if (/palm oil|palm fat/i.test(ing)) negatives.push('Contains palm oil / palm fat.');
-  if (/hydrogenated|glucose-fructose|high fructose|artificial sweetener|aspartame|sucralose|acesulfame/i.test(ing)) {
-    negatives.push('Contains refined syrups, hydrogenated fats, or artificial sweeteners.');
-  }
-
-  /* Overall Traffic Light Verdict */
-  const redCount = [fat, sat, sug, salt].filter(x => x.level === 'red').length;
-  let overall = 'amber';
-  let headline = 'Moderate Choice — Eat in Moderation';
-  let summary = 'A mix of nutrients or moderate processing. Fine as part of a balanced diet.';
-
-  if (nova === 4 || redCount >= 2 || additives.length >= 3 || validNutri === 'E') {
-    overall = 'red';
-    headline = nova === 4 ? 'Unhealthy / Ultra-Processed (Red)' : 'High in Fat, Sugar or Salt (Red)';
-    summary = nova === 4
-      ? 'Flagged as an Ultra-Processed Food (NOVA 4) or high in key risk nutrients. Best kept as an occasional treat.'
-      : 'Has multiple high (Red) nutrient levels per 100g. Best eaten less often and in smaller portions.';
-  } else if ((nova === 1 || nova === 2 || nova === 3 || validNutri === 'A' || validNutri === 'B') && redCount === 0 && additives.length === 0) {
-    overall = 'green';
-    headline = 'Healthy Whole-Food Choice (Green)';
-    summary = 'Minimally processed, free from additives, and has no high (Red) fat, sugar, or salt levels.';
-  } else if (redCount === 0 && additives.length <= 1 && (validNutri === 'A' || validNutri === 'B')) {
-    overall = 'green';
-    headline = 'Generally Healthy Choice (Green)';
-    summary = 'Good overall nutritional profile with no high (Red) fat, sugar, or salt warnings.';
-  } else if (!ing && redCount === 0 && !nova && !validNutri) {
-    overall = 'unknown';
-    headline = 'Limited Data Available';
-    summary = 'This product has incomplete nutrition and ingredient data in Open Food Facts.';
-  }
-
-  const novaLabels = {
-    1: ['NOVA 1: Whole / Minimally Processed', 'green'],
-    2: ['NOVA 2: Culinary Ingredient', 'green'],
-    3: ['NOVA 3: Processed Food', 'amber'],
-    4: ['NOVA 4: Ultra-Processed (UPF)', 'red']
-  };
-  const novaBadge = novaLabels[nova] || ['Processing level unknown', 'neutral'];
-
-  const nutriColors = { A: 'green', B: 'green', C: 'amber', D: 'red', E: 'red' };
-  const nutriBadge = validNutri ? [`Nutri-Score: ${validNutri}`, nutriColors[validNutri]] : null;
-
-  return `
-    <div class="report-card">
-      <div class="product-header">
-        <p class="product-title">${esc(p.product_name || 'Unnamed product')}</p>
-        <p class="product-brand">${esc(p.brands || 'Brand not listed')} • ${esc(kcal)} per 100g</p>
-      </div>
-
-      <div class="verdict-banner ${overall}">
-        <div class="traffic-lights" aria-hidden="true">
-          <span class="bulb ${overall === 'red' ? 'on-red' : ''}"></span>
-          <span class="bulb ${overall === 'amber' ? 'on-amber' : ''}"></span>
-          <span class="bulb ${overall === 'green' ? 'on-green' : ''}"></span>
-        </div>
-        <div class="verdict-text">
-          <strong>${esc(headline)}</strong>
-          <span>${esc(summary)}</span>
-        </div>
-      </div>
-
-      <h3>UK Traffic Lights (per 100g)</h3>
-      <div class="tl-grid">
-        <div class="tl-tile ${fat.level}">
-          <div class="tl-name">Fat</div>
-          <div class="tl-val">${fat.display}</div>
-          <span class="tl-level">${fat.label}</span>
-        </div>
-        <div class="tl-tile ${sat.level}">
-          <div class="tl-name">Saturates</div>
-          <div class="tl-val">${sat.display}</div>
-          <span class="tl-level">${sat.label}</span>
-        </div>
-        <div class="tl-tile ${sug.level}">
-          <div class="tl-name">Sugars</div>
-          <div class="tl-val">${sug.display}</div>
-          <span class="tl-level">${sug.label}</span>
-        </div>
-        <div class="tl-tile ${salt.level}">
-          <div class="tl-name">Salt</div>
-          <div class="tl-val">${salt.display}</div>
-          <span class="tl-level">${salt.label}</span>
-        </div>
-      </div>
-
-      <div class="badges">
-        <span class="badge ${novaBadge[1]}">${esc(novaBadge[0])}</span>
-        ${nutriBadge ? `<span class="badge ${nutriBadge[1]}">${esc(nutriBadge[0])}</span>` : ''}
-        <span class="badge ${additives.length ? 'red' : 'green'}">${additives.length} Additive${additives.length === 1 ? '' : 's'}</span>
-      </div>
-
-      ${positives.length ? `
-        <div class="breakdown-box good">
-          <h4>What’s Good</h4>
-          <ul>${positives.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
-        </div>
-      ` : ''}
-
-      ${negatives.length ? `
-        <div class="breakdown-box bad">
-          <h4>Health Watch-Outs</h4>
-          <ul>${negatives.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
-        </div>
-      ` : ''}
-
-      <h3>Full Ingredients List</h3>
-      <div class="ing-box">
-        ${ing ? esc(ing) : '<em>Ingredients not yet added to Open Food Facts for this barcode. You can type or paste them into the box below to check them.</em>'}
-      </div>
-    </div>
-  `;
-}
-
-/* Shared Camera Barcode Scanner (Native BarcodeDetector + ZXing fallback) */
-let activeStream = null;
-let scanSession = 0;
-
-function stopAllCameras() {
-  scanSession++;
-  if (activeStream) {
-    activeStream.getTracks().forEach(t => t.stop());
-    activeStream = null;
-  }
-  ['video', 'sourdoughVideo'].forEach(id => {
-    const v = $(id);
-    v.srcObject = null;
-    v.hidden = true;
-  });
-}
-
-async function startScanner(videoId, statusId, inputId, onDetected) {
-  stopAllCameras();
-  const session = scanSession;
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw Error('Camera access requires HTTPS or a supported browser. Please enter the barcode manually.');
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food &amp; Sourdough Checker</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --card: #ffffff;
+      --ink: #1c1d1a;
+      --muted: #5c6057;
+      --line: #e2e0d8;
+      --accent: #1f5c3e;
+      --accent-ink: #ffffff;
+      --green-bg: #e7f5ed;
+      --green-ink: #155732;
+      --green-line: #9cd4b5;
+      --amber-bg: #fff6e5;
+      --amber-ink: #7a4b00;
+      --amber-line: #f0c97a;
+      --red-bg: #fdeceb;
+      --red-ink: #8a1c17;
+      --red-line: #f2a7a2;
+      --neutral-bg: #f0f1ee;
+      --neutral-ink: #474b44;
+      --neutral-line: #cfd3c9;
+      --radius: 12px;
     }
-    const hasNative = typeof BarcodeDetector !== 'undefined';
-    if (!hasNative) {
-      showMsg(statusId, 'Loading barcode scanner…');
-      await new Promise((resolve, reject) => {
-        if (window.ZXingBrowser) return resolve();
-        const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
-        s.onload = resolve;
-        s.onerror = () => reject(Error('Scanner library failed to load. Please enter the barcode manually.'));
-        document.head.append(s);
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      line-height: 1.2;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid #c9c6bc;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    input[type="text"] {
+      flex: 1 1 200px;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    button.secondary {
+      background: #f3f2ed;
+      color: var(--ink);
+      border-color: #d2cfc5;
+    }
+
+    button:hover {
+      opacity: 0.93;
+    }
+
+    video {
+      width: 100%;
+      max-height: 300px;
+      background: #111;
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+
+    .msg-info {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--neutral-bg);
+      color: var(--neutral-ink);
+      font-size: 0.95rem;
+    }
+
+    .msg-error {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--red-bg);
+      color: var(--red-ink);
+      border: 1px solid var(--red-line);
+      font-size: 0.95rem;
+    }
+
+    .report-card {
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    .product-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .product-brand {
+      margin: 2px 0 12px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .verdict-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--neutral-line);
+      background: var(--neutral-bg);
+      color: var(--neutral-ink);
+      margin: 12px 0;
+    }
+
+    .verdict-banner.green {
+      background: var(--green-bg);
+      color: var(--green-ink);
+      border-color: var(--green-line);
+    }
+
+    .verdict-banner.amber {
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      border-color: var(--amber-line);
+    }
+
+    .verdict-banner.red {
+      background: var(--red-bg);
+      color: var(--red-ink);
+      border-color: var(--red-line);
+    }
+
+    .verdict-text strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 2px;
+    }
+
+    .verdict-text span {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .verdict-text small {
+      display: block;
+      margin-top: 6px;
+      opacity: 0.9;
+    }
+
+    .traffic-lights {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #222;
+      padding: 6px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .bulb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #444;
+    }
+
+    .bulb.on-red { background: #ff4d4d; }
+    .bulb.on-amber { background: #ffb703; }
+    .bulb.on-green { background: #2ec46d; }
+
+    .tl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .tl-tile {
+      border: 1px solid var(--neutral-line);
+      background: var(--neutral-bg);
+      color: var(--neutral-ink);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .tl-tile.green {
+      background: var(--green-bg);
+      color: var(--green-ink);
+      border-color: var(--green-line);
+    }
+
+    .tl-tile.amber {
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      border-color: var(--amber-line);
+    }
+
+    .tl-tile.red {
+      background: var(--red-bg);
+      color: var(--red-ink);
+      border-color: var(--red-line);
+    }
+
+    .tl-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .tl-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+
+    .tl-level {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--neutral-line);
+      background: var(--neutral-bg);
+      color: var(--neutral-ink);
+    }
+
+    .badge.green {
+      background: var(--green-bg);
+      color: var(--green-ink);
+      border-color: var(--green-line);
+    }
+
+    .badge.amber {
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      border-color: var(--amber-line);
+    }
+
+    .badge.red {
+      background: var(--red-bg);
+      color: var(--red-ink);
+      border-color: var(--red-line);
+    }
+
+    .breakdown-box {
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+    }
+
+    .breakdown-box.good {
+      background: var(--green-bg);
+      border-color: var(--green-line);
+      color: var(--green-ink);
+    }
+
+    .breakdown-box.bad {
+      background: var(--red-bg);
+      border-color: var(--red-line);
+      color: var(--red-ink);
+    }
+
+    .breakdown-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+    }
+
+    .breakdown-box ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .ing-box {
+      background: #faf9f5;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.92rem;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Product &amp; Sourdough Checker</h1>
+      <p>Scan a barcode or enter ingredients to check UK traffic lights, processing level, and sourdough vs. yeast/improvers.</p>
+    </header>
+
+    <section class="panel">
+      <h2>1. Product Barcode &amp; Nutrition Lookup</h2>
+      <form id="lookup" class="form-row">
+        <input id="barcode" type="text" inputmode="numeric" placeholder="Enter or scan EAN / UPC barcode…" />
+        <button type="submit">Lookup</button>
+        <button type="button" id="camera" class="secondary">Scan Camera</button>
+        <button type="button" id="stop" class="secondary">Stop Camera</button>
+      </form>
+      <video id="video" playsinline muted hidden></video>
+      <div id="result"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Sourdough / "Sourfaux" Bread Checker</h2>
+      <form id="sourdoughLookup" class="form-row">
+        <input id="sourdoughBarcode" type="text" inputmode="numeric" placeholder="Scan or enter bread barcode…" />
+        <button type="submit">Check Loaf</button>
+        <button type="button" id="sourdoughCamera" class="secondary">Scan Loaf</button>
+        <button type="button" id="sourdoughStop" class="secondary">Stop Camera</button>
+      </form>
+      <video id="sourdoughVideo" playsinline muted hidden></video>
+      <div id="breadStatus"></div>
+
+      <h3>Ingredients Text</h3>
+      <textarea id="ingredients" placeholder="Paste or type the bread ingredients list here to analyse…"></textarea>
+      <div class="form-row">
+        <button type="button" id="analyse">Analyse Ingredients</button>
+      </div>
+      <div id="verdict"></div>
+    </section>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function showMsg(id, msg, isError = false) {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = `<p class="${isError ? 'msg-error' : 'msg-info'}">${esc(msg)}</p>`;
+    }
+
+    function extractIngredients(p) {
+      if (!p) return '';
+      return (p.ingredients_text_en || p.ingredients_text || '').trim();
+    }
+
+    function buildHealthReport(p) {
+      const n = p.nutriments || {};
+      const ing = extractIngredients(p);
+      const additives = Array.isArray(p.additives_tags) ? p.additives_tags : [];
+      const nova = Number(p.nova_group) || null;
+      const rawNutri = (p.nutriscore_grade || '').toUpperCase();
+      const validNutri = ['A', 'B', 'C', 'D', 'E'].includes(rawNutri) ? rawNutri : null;
+
+      const num = val => {
+        const x = Number(val);
+        return Number.isFinite(x) ? x : null;
+      };
+
+      const fatVal = num(n.fat_100g);
+      const satVal = num(n['saturated-fat_100g']);
+      const sugVal = num(n.sugars_100g);
+      const saltVal = num(n.salt_100g);
+      const fiberVal = num(n.fiber_100g);
+      const proteinVal = num(n.proteins_100g);
+      const kcalVal = num(n['energy-kcal_100g']);
+
+      const kcal = kcalVal !== null ? `${Math.round(kcalVal)} kcal` : 'Energy N/A';
+
+      function trafficLight(val, lowMax, highMin, unit = 'g') {
+        if (val === null) return { level: 'neutral', label: 'N/A', display: 'N/A' };
+        const rounded = Math.round(val * 10) / 10;
+        if (val > highMin) return { level: 'red', label: 'High', display: `${rounded}${unit}` };
+        if (val > lowMax) return { level: 'amber', label: 'Med', display: `${rounded}${unit}` };
+        return { level: 'green', label: 'Low', display: `${rounded}${unit}` };
+      }
+
+      const fat = trafficLight(fatVal, 3, 17.5, 'g');
+      const sat = trafficLight(satVal, 1.5, 5, 'g');
+      const sug = trafficLight(sugVal, 5, 22.5, 'g');
+      const salt = trafficLight(saltVal, 0.3, 1.5, 'g');
+
+      const positives = [];
+      const negatives = [];
+
+      if (fiberVal !== null && fiberVal >= 6) {
+        positives.push(`High in fibre (${Math.round(fiberVal * 10) / 10}g per 100g).`);
+      } else if (fiberVal !== null && fiberVal >= 3) {
+        positives.push(`Good source of fibre (${Math.round(fiberVal * 10) / 10}g per 100g).`);
+      }
+
+      if (proteinVal !== null && proteinVal >= 10) {
+        positives.push(`High in protein (${Math.round(proteinVal * 10) / 10}g per 100g).`);
+      }
+
+      if (/palm oil|palm fat/i.test(ing)) {
+        negatives.push('Contains palm oil / palm fat.');
+      }
+      if (/hydrogenated|glucose-fructose|high fructose|artificial sweetener|aspartame|sucralose|acesulfame/i.test(ing)) {
+        negatives.push('Contains refined syrups, hydrogenated fats, or artificial sweeteners.');
+      }
+
+      const redCount = [fat, sat, sug, salt].filter(x => x.level === 'red').length;
+      let overall = 'amber';
+      let headline = 'Moderate Choice — Eat in Moderation';
+      let summary = 'A mix of nutrients or moderate processing. Fine as part of a balanced diet.';
+
+      if (nova === 4 || redCount >= 2 || additives.length >= 3 || validNutri === 'E') {
+        overall = 'red';
+        headline = nova === 4 ? 'Unhealthy / Ultra-Processed (Red)' : 'High in Fat, Sugar or Salt (Red)';
+        summary = nova === 4
+          ? 'Flagged as an Ultra-Processed Food (NOVA 4) or high in key risk nutrients. Best kept as an occasional treat.'
+          : 'Has multiple high (Red) nutrient levels per 100g. Best eaten less often and in smaller portions.';
+      } else if ((nova === 1 || nova === 2 || nova === 3 || validNutri === 'A' || validNutri === 'B') && redCount === 0 && additives.length === 0) {
+        overall = 'green';
+        headline = 'Healthy Whole-Food Choice (Green)';
+        summary = 'Minimally processed, free from additives, and has no high (Red) fat, sugar, or salt levels.';
+      } else if (redCount === 0 && additives.length <= 1 && (validNutri === 'A' || validNutri === 'B')) {
+        overall = 'green';
+        headline = 'Generally Healthy Choice (Green)';
+        summary = 'Good overall nutritional profile with no high (Red) fat, sugar, or salt warnings.';
+      } else if (!ing && redCount === 0 && !nova && !validNutri) {
+        overall = 'unknown';
+        headline = 'Limited Data Available';
+        summary = 'This product has incomplete nutrition and ingredient data in Open Food Facts.';
+      }
+
+      const novaLabels = {
+        1: ['NOVA 1: Whole / Minimally Processed', 'green'],
+        2: ['NOVA 2: Culinary Ingredient', 'green'],
+        3: ['NOVA 3: Processed Food', 'amber'],
+        4: ['NOVA 4: Ultra-Processed (UPF)', 'red']
+      };
+      const novaBadge = novaLabels[nova] || ['Processing level unknown', 'neutral'];
+
+      const nutriColors = { A: 'green', B: 'green', C: 'amber', D: 'red', E: 'red' };
+      const nutriBadge = validNutri ? [`Nutri-Score: ${validNutri}`, nutriColors[validNutri]] : null;
+
+      return `
+        <div class="report-card">
+          <div class="product-header">
+            <p class="product-title">${esc(p.product_name || 'Unnamed product')}</p>
+            <p class="product-brand">${esc(p.brands || 'Brand not listed')} • ${esc(kcal)} per 100g</p>
+          </div>
+
+          <div class="verdict-banner ${overall}">
+            <div class="traffic-lights" aria-hidden="true">
+              <span class="bulb ${overall === 'red' ? 'on-red' : ''}"></span>
+              <span class="bulb ${overall === 'amber' ? 'on-amber' : ''}"></span>
+              <span class="bulb ${overall === 'green' ? 'on-green' : ''}"></span>
+            </div>
+            <div class="verdict-text">
+              <strong>${esc(headline)}</strong>
+              <span>${esc(summary)}</span>
+            </div>
+          </div>
+
+          <h3>UK Traffic Lights (per 100g)</h3>
+          <div class="tl-grid">
+            <div class="tl-tile ${fat.level}">
+              <div class="tl-name">Fat</div>
+              <div class="tl-val">${esc(fat.display)}</div>
+              <span class="tl-level">${esc(fat.label)}</span>
+            </div>
+            <div class="tl-tile ${sat.level}">
+              <div class="tl-name">Saturates</div>
+              <div class="tl-val">${esc(sat.display)}</div>
+              <span class="tl-level">${esc(sat.label)}</span>
+            </div>
+            <div class="tl-tile ${sug.level}">
+              <div class="tl-name">Sugars</div>
+              <div class="tl-val">${esc(sug.display)}</div>
+              <span class="tl-level">${esc(sug.label)}</span>
+            </div>
+            <div class="tl-tile ${salt.level}">
+              <div class="tl-name">Salt</div>
+              <div class="tl-val">${esc(salt.display)}</div>
+              <span class="tl-level">${esc(salt.label)}</span>
+            </div>
+          </div>
+
+          <div class="badges">
+            <span class="badge ${novaBadge[1]}">${esc(novaBadge[0])}</span>
+            ${nutriBadge ? `<span class="badge ${nutriBadge[1]}">${esc(nutriBadge[0])}</span>` : ''}
+            <span class="badge ${additives.length ? 'red' : 'green'}">${additives.length} Additive${additives.length === 1 ? '' : 's'}</span>
+          </div>
+
+          ${positives.length ? `
+            <div class="breakdown-box good">
+              <h4>What’s Good</h4>
+              <ul>${positives.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
+            </div>
+          ` : ''}
+
+          ${negatives.length ? `
+            <div class="breakdown-box bad">
+              <h4>Health Watch-Outs</h4>
+              <ul>${negatives.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
+            </div>
+          ` : ''}
+
+          <h3>Full Ingredients List</h3>
+          <div class="ing-box">
+            ${ing ? esc(ing) : '<em>Ingredients not yet added to Open Food Facts for this barcode. You can type or paste them into the box below to check them.</em>'}
+          </div>
+        </div>
+      `;
+    }
+
+    let activeStream = null;
+    let scanSession = 0;
+
+    function stopAllCameras() {
+      scanSession++;
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+      ['video', 'sourdoughVideo'].forEach(id => {
+        const v = $(id);
+        if (v) {
+          v.srcObject = null;
+          v.hidden = true;
+        }
       });
     }
-    if (session !== scanSession) return;
 
-    const video = $(videoId);
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
-    if (session !== scanSession) {
-      stream.getTracks().forEach(t => t.stop());
-      return;
-    }
-    activeStream = stream;
-    video.srcObject = stream;
-    video.hidden = false;
-    await video.play();
-    showMsg(statusId, 'Point your camera at the product barcode…');
-
-    const handleFound = code => {
-      if (session !== scanSession) return;
-      $(inputId).value = code;
+    async function startScanner(videoId, statusId, inputId, onDetected) {
       stopAllCameras();
-      onDetected();
-    };
-
-    if (hasNative) {
-      const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-      async function tick() {
-        if (session !== scanSession) return;
-        try {
-          const hits = await detector.detect(video);
-          if (hits.length) {
-            handleFound(hits[0].rawValue);
-            return;
-          }
-          requestAnimationFrame(tick);
-        } catch (e) {
-          if (session === scanSession) {
-            stopAllCameras();
-            showMsg(statusId, e.message, true);
-          }
+      const session = scanSession;
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera access requires HTTPS or a supported browser. Please enter the barcode manually.');
         }
-      }
-      tick();
-    } else {
-      const reader = new ZXingBrowser.BrowserMultiFormatReader();
-      reader.decodeFromStream(stream, video, (res, err, controls) => {
+        const hasNative = typeof BarcodeDetector !== 'undefined';
+        if (!hasNative) {
+          showMsg(statusId, 'Loading barcode scanner…');
+          await new Promise((resolve, reject) => {
+            if (window.ZXingBrowser) return resolve();
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+            s.onload = resolve;
+            s.onerror = () => reject(new Error('Scanner library failed to load. Please enter the barcode manually.'));
+            document.head.append(s);
+          });
+        }
+        if (session !== scanSession) return;
+
+        const video = $(videoId);
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
         if (session !== scanSession) {
-          controls.stop();
+          stream.getTracks().forEach(t => t.stop());
           return;
         }
-        if (res) {
-          controls.stop();
-          handleFound(res.getText());
+        activeStream = stream;
+        video.srcObject = stream;
+        video.hidden = false;
+        await video.play();
+        showMsg(statusId, 'Point your camera at the product barcode…');
+
+        const handleFound = code => {
+          if (session !== scanSession) return;
+          $(inputId).value = code;
+          stopAllCameras();
+          onDetected();
+        };
+
+        if (hasNative) {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+          async function tick() {
+            if (session !== scanSession) return;
+            try {
+              const hits = await detector.detect(video);
+              if (hits.length) {
+                handleFound(hits[0].rawValue);
+                return;
+              }
+              requestAnimationFrame(tick);
+            } catch (e) {
+              if (session === scanSession) {
+                stopAllCameras();
+                showMsg(statusId, e.message, true);
+              }
+            }
+          }
+          tick();
+        } else {
+          const reader = new ZXingBrowser.BrowserMultiFormatReader();
+          reader.decodeFromStream(stream, video, (res, err, controls) => {
+            if (session !== scanSession) {
+              controls?.stop();
+              return;
+            }
+            if (res) {
+              controls?.stop();
+              handleFound(res.getText());
+            }
+          }).catch(e => {
+            if (session === scanSession) {
+              stopAllCameras();
+              showMsg(statusId, e.message, true);
+            }
+          });
         }
-      }).catch(e => {
+      } catch (e) {
         if (session === scanSession) {
           stopAllCameras();
           showMsg(statusId, e.message, true);
         }
-      });
+      }
     }
-  } catch (e) {
-    if (session === scanSession) {
-      stopAllCameras();
-      showMsg(statusId, e.message, true);
+
+    async function lookup() {
+      const code = $('barcode').value.trim();
+      if (!code) return;
+      showMsg('result', 'Looking up product…');
+      $('ingredients').value = '';
+      $('verdict').innerHTML = '';
+
+      try {
+        const fields = 'product_name,brands,ingredients_text,ingredients_text_en,ingredients,nova_group,nutriscore_grade,nutriments,additives_tags';
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`);
+        if (!r.ok) throw new Error('Product database unavailable.');
+        const d = await r.json();
+        if (d.status !== 1 || !d.product) {
+          throw new Error('Product not found in Open Food Facts. You can paste the ingredients manually below.');
+        }
+        const p = d.product;
+        const ing = extractIngredients(p);
+        $('ingredients').value = ing;
+        $('result').innerHTML = buildHealthReport(p);
+      } catch (e) {
+        showMsg('result', e.message, true);
+      }
     }
-  }
-}
 
-/* Main Product Lookup */
-$('stop').onclick = stopAllCameras;
-$('camera').onclick = () => startScanner('video', 'result', 'barcode', lookup);$('lookup').onsubmit = e => {
-  e.preventDefault();
-  stopAllCameras();
-  lookup();
-};
+    let breadRequest = 0;
 
-async function lookup() {
-  const code = $('barcode').value.trim();
-  if (!code) return;
-  showMsg('result', 'Looking up product…');
-  $('ingredients').value = '';$('verdict').innerHTML = '';
+    async function breadLookup() {
+      const request = ++breadRequest;
+      const code = $('sourdoughBarcode').value.trim();
+      if (!code) return;
+      $('ingredients').value = '';
+      $('verdict').innerHTML = '';
+      showMsg('breadStatus', 'Looking up bread…');
 
-  try {
-    const fields = 'product_name,brands,ingredients_text,ingredients_text_en,ingredients,nova_group,nutriscore_grade,nutriments,additives_tags';
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`);
-    if (!r.ok) throw Error('Product database unavailable.');
-    const d = await r.json();
-    if (d.status !== 1 || !d.product) {
-      throw Error('Product not found in Open Food Facts. You can paste the ingredients manually below.');
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,ingredients_text,ingredients_text_en,ingredients`);
+        if (!r.ok) throw new Error('Product database unavailable.');
+        const d = await r.json();
+        if (request !== breadRequest) return;
+        if (d.status !== 1 || !d.product) throw new Error('Bread barcode not found.');
+        const p = d.product;
+        const ing = extractIngredients(p);
+        showMsg('breadStatus', [p.product_name || 'Unnamed product', p.brands || ''].filter(Boolean).join(' — '));
+        if (!ing) {
+          showMsg('verdict', 'No ingredients listed in database for this loaf. Type or paste them from the wrapper above.', true);
+          return;
+        }
+        $('ingredients').value = ing;
+        $('analyse').click();
+      } catch (e) {
+        if (request === breadRequest) {
+          showMsg('breadStatus', `${e.message} Enter the ingredients manually below.`, true);
+        }
+      }
     }
-    const p = d.product;
-    const ing = extractIngredients(p);
-    $('ingredients').value = ing;
-    $('result').innerHTML = buildHealthReport(p);
-  } catch (e) {
-    showMsg('result', e.message, true);
-  }
-}
 
-/* Sourdough / Sourfaux Checker */
-$('sourdoughStop').onclick = stopAllCameras;
-$('sourdoughCamera').onclick = () => startScanner('sourdoughVideo', 'breadStatus', 'sourdoughBarcode', breadLookup);
+    function analyseIngredients() {
+      const s = $('ingredients').value.trim().toLowerCase();
+      if (!s) {
+        showMsg('verdict', 'Please enter or scan an ingredient list first.', true);
+        return;
+      }
+      const starter = /sourdough|starter|levain|fermented flour|mother dough|rye culture|wheat culture/.test(s);
+      const yeast = /\b(?:baker.?s |commercial |dried |instant |fresh |brewer.?s )?yeast\b/.test(s.replace(/wild yeast|yeast extract/g, ''));
+      const extras = s.match(/\b(?:emulsifiers?|preservatives?|acetic acid|lactic acid|vinegar|calcium propionate|ascorbic acid|flour treatment agent|enzymes?|soya flour|e\s?282|e\s?300|e\s?471|e\s?472e|e\s?481)\b/g) || [];
 
-let breadRequest = 0;
-$('sourdoughLookup').onsubmit = e => {
-  e.preventDefault();
-  stopAllCameras();
-  breadLookup();
-};
+      let color = 'amber';
+      let title = 'Inconclusive';
+      let desc = 'No clear sourdough starter or added yeast identified in the text.';
 
-async function breadLookup() {
-  const request = ++breadRequest;
-  const code = $('sourdoughBarcode').value.trim();
-  if (!code) return;
-  $('ingredients').value = '';$('verdict').innerHTML = '';
-  showMsg('breadStatus', 'Looking up bread…');
+      if (starter && !yeast && extras.length === 0) {
+        color = 'green';
+        title = 'Authentic Sourdough Candidate';
+        desc = 'Sourdough starter/levain listed with no commercial yeast or industrial dough improvers.';
+      } else if (starter && !yeast && extras.length > 0) {
+        color = 'amber';
+        title = 'Sourdough with Additives / Improvers';
+        desc = 'Starter listed without commercial yeast, but contains processing aids or improvers.';
+      } else if (starter && yeast) {
+        color = 'red';
+        title = 'Hybrid / "Sourfaux"';
+        desc = 'Contains both sourdough starter and commercial baker’s yeast to speed up rising.';
+      } else if (yeast) {
+        color = 'red';
+        title = 'Standard Yeast-Leavened Bread';
+        desc = 'Made with baker’s yeast rather than a natural sourdough fermentation.';
+      }
 
-  try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,ingredients_text,ingredients_text_en,ingredients`);
-    if (!r.ok) throw Error('Product database unavailable.');
-    const d = await r.json();
-    if (request !== breadRequest) return;
-    if (d.status !== 1 || !d.product) throw Error('Bread barcode not found.');
-    const p = d.product;
-    const ing = extractIngredients(p);
-    showMsg('breadStatus', [p.product_name || 'Unnamed product', p.brands || ''].filter(Boolean).join(' — '));
-    if (!ing) {
-      showMsg('verdict', 'No ingredients listed in database for this loaf. Type or paste them from the wrapper above.', true);
-      return;
+      $('verdict').innerHTML = `
+        <div class="verdict-banner ${color}">
+          <div class="verdict-text">
+            <strong>${esc(title)}</strong>
+            <span>${esc(desc)}</span>
+            ${extras.length ? `<small>Detected improvers/additives: ${esc([...new Set(extras)].join(', '))}</small>` : ''}
+          </div>
+        </div>
+      `;
     }
-    $('ingredients').value = ing;
-    $('analyse').click();
-  } catch (e) {
-    if (request === breadRequest) showMsg('breadStatus', `${e.message} Enter the ingredients manually below.`, true);
-  }
-}
 
-$('analyse').onclick = () => {
-  const s = $('ingredients').value.trim().toLowerCase();
-  if (!s) {
-    showMsg('verdict', 'Please enter or scan an ingredient list first.', true);
-    return;
-  }
-  const starter = /sourdough|starter|levain|fermented flour|mother dough|rye culture|wheat culture/.test(s);
-  const yeast = /\b(?:baker.?s |commercial |dried |instant |fresh |brewer.?s )?yeast\b/.test(s.replace(/wild yeast|yeast extract/g, ''));
-  const extras = s.match(/\b(?:emulsifiers?|preservatives?|acetic acid|lactic acid|vinegar|calcium propionate|ascorbic acid|flour treatment agent|enzymes?|soya flour|e\s?282|e\s?300|e\s?471|e\s?472e|e\s?481)\b/g) || [];
+    document.addEventListener('DOMContentLoaded', () => {
+      if ($('stop')) $('stop').onclick = stopAllCameras;
+      if ($('camera')) $('camera').onclick = () => startScanner('video', 'result', 'barcode', lookup);
+      if ($('lookup')) {
+        $('lookup').onsubmit = e => {
+          e.preventDefault();
+          stopAllCameras();
+          lookup();
+        };
+      }
 
-  let color = 'amber';
-  let title = 'Inconclusive';
-  let desc = 'No clear sourdough starter or added yeast identified in the text.';
-
-  if (starter && !yeast && extras.length === 0) {
-    color = 'green';
-    title = 'Authentic Sourdough Candidate';
-    desc = 'Sourdough starter/levain listed with no commercial yeast or industrial dough improvers.';
-  } else if (starter && !yeast && extras.length > 0) {
-    color = 'amber';
-    title = 'Sourdough with Additives / Improvers';
-    desc = 'Starter listed without commercial yeast, but contains processing aids or improvers.';
-  } else if (starter && yeast) {
-    color = 'red';
-    title = 'Hybrid / "Sourfaux"';
-    desc = 'Contains both sourdough starter and commercial baker’s yeast to speed up rising.';
-  } else if (yeast) {
-    color = 'red';
-    title = 'Standard Yeast-Leavened Bread';
-    desc = 'Made
+      if ($('sourdoughStop')) $('sourdoughStop').onclick = stopAllCameras;
+      if ($('sourdoughCamera')) {
+        $('sourdoughCamera').onclick = () => startScanner('sourdoughVideo', 'breadStatus', 'sourdoughBarcode', breadLookup);
+      }
+      if ($('sourdoughLookup')) {
+        $('sourdoughLookup').onsubmit = e => {
+          e.preventDefault();
+          stopAllCameras();
+          breadLookup();
+        };
+      }
+      if ($('analyse')) $('analyse').onclick = analyseIngredients;
+    });
+  </script>
+</body>
+</html>
